@@ -1,9 +1,11 @@
 # Phonon for Home Assistant
 
 A Home Assistant app that runs [Phonon](https://github.com/gradium-ai/xn-ptts),
-a local text-to-speech model, and connects it to your voice assistants over the
-Wyoming protocol. It speaks on the CPU of the machine Home Assistant runs on,
-and starts speaking a reply while the assistant is still writing it.
+a local text-to-speech model, and Graphon, a local speech-to-text model, and
+connects them to your voice assistants over the Wyoming protocol. They run on
+the CPU of the machine Home Assistant runs on. Phonon starts speaking a reply
+while the assistant is still writing it, and Graphon transcribes while you
+speak.
 
 ## Install on Home Assistant OS
 

@@ -1,7 +1,8 @@
 #!/command/with-contenv bashio
 # shellcheck shell=bash
 # ==============================================================================
-# Start the Phonon server, answering the Wyoming protocol on port 10200.
+# Start the server, answering the Wyoming protocol on port 10200: text to speech with
+# Phonon, speech to text with Graphon, or both.
 # ==============================================================================
 
 language="$(bashio::config 'language')"
@@ -13,22 +14,40 @@ if bashio::config.has_value 'hf_token'; then
     export HF_TOKEN
 fi
 
+# A model named as a bare owner/name is a Hugging Face repo here.
+source_of() {
+    if [[ -n "${1}" && "${1}" != /* && "${1}" != hf://* ]]; then
+        echo "hf://${1}"
+    else
+        echo "${1}"
+    fi
+}
+
+tts=true
+if bashio::config.false 'text_to_speech'; then
+    tts=false
+fi
+stt_model=""
+if bashio::config.has_value 'stt_model'; then
+    stt_model="$(source_of "$(bashio::config 'stt_model')")"
+fi
+if [[ "${tts}" == false && -z "${stt_model}" ]]; then
+    bashio::exit.nok "Nothing to serve: turn on 'text_to_speech' or set 'stt_model'."
+fi
+
 # No model: English gets the server's default, Phonon 31m. Every other language gets its
 # Phonon 40m model, which is gated, so it needs a token.
 model=""
 if bashio::config.has_value 'model'; then
     model="$(bashio::config 'model')"
 fi
-if [[ -z "${model}" && "${language}" != 'en' ]]; then
+if [[ "${tts}" == true && -z "${model}" && "${language}" != 'en' ]]; then
     model="hf://gradium/phonon-40m-${language}"
     if [[ -z "${HF_TOKEN:-}" ]]; then
         bashio::exit.nok "For ${language}, Phonon uses ${model#hf://}, which is gated. Accept its terms at https://huggingface.co/${model#hf://} and set the 'hf_token' option, or set 'model' to another checkpoint."
     fi
 fi
-# A bare owner/name is a Hugging Face repo here.
-if [[ -n "${model}" && "${model}" != /* && "${model}" != hf://* ]]; then
-    model="hf://${model}"
-fi
+model="$(source_of "${model}")"
 
 threads="$(bashio::config 'threads')"
 if [[ "${threads}" -gt 0 ]]; then
@@ -51,8 +70,17 @@ if [[ "${quant}" != 'f32' ]]; then
     args+=(--quant "${quant}")
 fi
 
-if [[ -n "${model}" ]]; then
+if [[ "${tts}" == false ]]; then
+    args+=(--model none)
+elif [[ -n "${model}" ]]; then
     args+=(--model "${model}")
+fi
+
+if [[ -n "${stt_model}" ]]; then
+    args+=(--asr-model "${stt_model}")
+    if [[ "$(bashio::config 'stt_weights')" == 'q8' ]]; then
+        args+=(--asr-quant q8_0)
+    fi
 fi
 
 # The server keeps raised peaks below -1 dBFS, so a positive gain does not clip.
@@ -61,5 +89,11 @@ if [[ "${gain_db}" != '0' && "${gain_db}" != '0.0' ]]; then
     args+=(--gain-db "${gain_db}")
 fi
 
-bashio::log.info "Starting Phonon with ${model:-the default model}. The first start downloads it and the voices, which can take a while."
+if [[ "${tts}" == true ]]; then
+    bashio::log.info "Text to speech with ${model:-the default Phonon model}."
+fi
+if [[ -n "${stt_model}" ]]; then
+    bashio::log.info "Speech to text with ${stt_model}."
+fi
+bashio::log.info "Starting. The first start downloads the models and the voices, which can take a while."
 exec ptts-openai-server "${args[@]}"

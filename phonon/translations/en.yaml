@@ -1,4 +1,8 @@
 configuration:
+  text_to_speech:
+    name: Text to speech
+    description: >-
+      Speak with Phonon. Turn it off to use the app for speech to text alone.
   model:
     name: Model
     description: >-
@@ -16,6 +20,17 @@ configuration:
     description: >-
       q8 is the fastest on most CPUs. q4k is smaller. f32 is the original
       weights. The checkpoint must include the file for the one you choose.
+  stt_model:
+    name: Speech-to-text model
+    description: >-
+      A Graphon model to transcribe speech with, which Home Assistant then
+      offers as a speech-to-text engine: a Hugging Face repo, with @commit to
+      pin a version, or a folder under /share holding its config.json,
+      tokenizer.json and weights. Leave empty for no speech to text.
+  stt_weights:
+    name: Speech-to-text weights
+    description: >-
+      q8 is the fastest on most CPUs. f32 is the original weights.
   threads:
     name: Threads
     description: >-
