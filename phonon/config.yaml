@@ -1,7 +1,7 @@
-version: 0.7.1
+version: 0.9.0
 slug: phonon
 name: Phonon
-description: Local, streaming text to speech with Phonon
+description: Local, streaming text to speech with Phonon and speech to text with Graphon
 url: https://github.com/gradium-ai/phonon-home-assistant/tree/main/phonon
 arch:
   - amd64
@@ -9,22 +9,27 @@ arch:
 init: false
 discovery:
   - wyoming
-# A checkpoint in a folder of its own, for one that is not on Hugging Face.
+# A model in a folder of its own, for one that is not on Hugging Face.
 map:
   - share:ro
-# The downloaded checkpoint, which the app downloads again if it is missing.
+# The downloaded models, which the app downloads again if they are missing.
 backup_exclude:
   - "*/huggingface"
 options:
+  text_to_speech: true
   language: en
   quant: q8
+  stt_weights: q8
   threads: 0
   gain_db: 0
   debug_logging: false
 schema:
+  text_to_speech: bool
   model: str?
   language: list(en|fr|de|es|pt)
   quant: list(q8|q4k|f32)
+  stt_model: str?
+  stt_weights: list(q8|f32)
   threads: int(0,)
   gain_db: float(-12,12)
   hf_token: password?

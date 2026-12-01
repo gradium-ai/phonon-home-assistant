@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Runs the Phonon 0.9.0 server.
+- Speech to text with Graphon: set the new **Speech-to-text model** option and
+  Home Assistant offers Graphon as a speech-to-text engine. It transcribes
+  while you speak.
+- New **Text to speech** option, to use the app for speech to text alone.
+
 ## 0.7.1
 
 - Runs the Phonon 0.7.1 server.
